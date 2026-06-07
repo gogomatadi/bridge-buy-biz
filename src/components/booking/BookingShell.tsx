@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -17,6 +18,18 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 
 type Recurrence = "once_off" | "weekly" | "biweekly";
+
+const SA_PROVINCES = [
+  "Eastern Cape",
+  "Free State",
+  "Gauteng",
+  "KwaZulu-Natal",
+  "Limpopo",
+  "Mpumalanga",
+  "Northern Cape",
+  "North West",
+  "Western Cape",
+];
 
 export interface BookingShellProps {
   title: string;
@@ -76,6 +89,8 @@ export function BookingShell({
     }).select("id").single();
     setSubmitting(false);
     if (error) return toast.error(error.message);
+    // Store booking ID in sessionStorage so anon users can view their confirmation
+    sessionStorage.setItem("last_booking_id", data.id);
     toast.success("Booking created! We'll match you with a provider.");
     navigate(`/booking-confirmation/${data.id}`);
   };
@@ -102,7 +117,19 @@ export function BookingShell({
                 <div className="grid sm:grid-cols-2 gap-3">
                   <div><Label>Street address</Label><Input value={street} onChange={e => setStreet(e.target.value)} required /></div>
                   <div><Label>City</Label><Input value={city} onChange={e => setCity(e.target.value)} required /></div>
-                  <div><Label>Province</Label><Input value={province} onChange={e => setProvince(e.target.value)} required placeholder="e.g. Gauteng" /></div>
+                  <div>
+                    <Label>Province</Label>
+                    <Select value={province} onValueChange={setProvince} required>
+                      <SelectTrigger>
+                        <SelectValue placeholder="Select province" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SA_PROVINCES.map(p => (
+                          <SelectItem key={p} value={p}>{p}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
                   <div><Label>Postal code</Label><Input value={postal} onChange={e => setPostal(e.target.value)} /></div>
                 </div>
                 <div className="grid sm:grid-cols-3 gap-3">
