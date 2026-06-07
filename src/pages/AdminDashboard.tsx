@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ShieldCheck, ShieldX, Eye } from 'lucide-react';
+import { Loader2, ShieldCheck, ShieldX, Eye, CheckCircle } from 'lucide-react';
 
 type ProviderRow = {
   id: string;
@@ -23,6 +23,17 @@ type ProviderRow = {
   rejection_reason: string | null;
   created_at: string;
   kind: 'supplier' | 'service_provider';
+};
+
+type SupportRequest = {
+  id: string;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  request_type: string;
+  status: string;
+  created_at: string;
 };
 
 const STATUSES = ['pending', 'submitted', 'under_review', 'approved', 'rejected', 'suspended'];
@@ -38,6 +49,8 @@ const AdminDashboard = () => {
   const [rejectOpen, setRejectOpen] = useState(false);
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
+  const [supportRequests, setSupportRequests] = useState<SupportRequest[]>([]);
+  const [supportLoading, setSupportLoading] = useState(false);
 
   useEffect(() => {
     if (!roleLoading && !isAdmin) navigate('/');
@@ -66,6 +79,31 @@ const AdminDashboard = () => {
   useEffect(() => {
     if (isAdmin) load();
   }, [isAdmin]);
+
+  const loadSupport = async () => {
+    setSupportLoading(true);
+    const { data } = await supabase
+      .from('support_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+    setSupportRequests(data ?? []);
+    setSupportLoading(false);
+  };
+
+  const resolveRequest = async (id: string) => {
+    setBusy(true);
+    const { error } = await supabase
+      .from('support_requests')
+      .update({ status: 'resolved' })
+      .eq('id', id);
+    setBusy(false);
+    if (error) {
+      toast({ title: 'Error', description: error.message, variant: 'destructive' });
+    } else {
+      setSupportRequests(prev => prev.map(r => r.id === id ? { ...r, status: 'resolved' } : r));
+      toast({ title: 'Marked resolved' });
+    }
+  };
 
   const filtered = rows.filter((r) => (filter === 'all' ? true : r.verification_status === filter));
 
@@ -111,9 +149,52 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-background">
       <Header />
       <main className="container mx-auto px-4 py-8">
-        <h1 className="text-3xl font-bold mb-2">Admin · Provider Verification</h1>
-        <p className="text-muted-foreground mb-6">Review and approve suppliers and service providers before they appear publicly.</p>
+        <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
+        <p className="text-muted-foreground mb-6">Manage provider verification and support requests.</p>
 
+        <Tabs defaultValue="providers" onValueChange={(v) => { if (v === 'support') loadSupport(); }}>
+          <TabsList className="mb-6">
+            <TabsTrigger value="providers">Provider Verification</TabsTrigger>
+            <TabsTrigger value="support">Support Requests <span className="ml-1 text-xs opacity-70">({supportRequests.length || ''})</span></TabsTrigger>
+          </TabsList>
+
+          <TabsContent value="support">
+            {supportLoading ? (
+              <div className="flex justify-center py-12"><Loader2 className="animate-spin" /></div>
+            ) : supportRequests.length === 0 ? (
+              <p className="text-muted-foreground py-12 text-center">No support requests yet. Click the tab to load them.</p>
+            ) : (
+              <div className="grid gap-4">
+                {supportRequests.map((r) => (
+                  <Card key={r.id}>
+                    <CardHeader className="flex flex-row items-start justify-between gap-4">
+                      <div className="flex-1 min-w-0">
+                        <div className="flex flex-wrap items-center gap-2 mb-1">
+                          <CardTitle className="text-base">{r.subject}</CardTitle>
+                          <Badge variant={r.request_type === 'delete_account' ? 'destructive' : 'outline'}>
+                            {r.request_type.replace(/_/g, ' ')}
+                          </Badge>
+                          <Badge variant={r.status === 'resolved' ? 'secondary' : 'default'}>
+                            {r.status}
+                          </Badge>
+                        </div>
+                        <p className="text-sm text-muted-foreground">{r.name} · {r.email}</p>
+                        <p className="text-sm mt-2 whitespace-pre-wrap">{r.message}</p>
+                        <p className="text-xs text-muted-foreground mt-2">{new Date(r.created_at).toLocaleString('en-ZA')}</p>
+                      </div>
+                      {r.status !== 'resolved' && (
+                        <Button size="sm" variant="outline" disabled={busy} onClick={() => resolveRequest(r.id)}>
+                          <CheckCircle className="w-4 h-4 mr-1" /> Mark resolved
+                        </Button>
+                      )}
+                    </CardHeader>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="providers">
         <Tabs value={filter} onValueChange={setFilter}>
           <TabsList className="flex-wrap">
             {['submitted', 'under_review', 'pending', 'approved', 'rejected', 'suspended', 'all'].map((s) => (
@@ -163,6 +244,8 @@ const AdminDashboard = () => {
                 ))}
               </div>
             )}
+          </TabsContent>
+        </Tabs>
           </TabsContent>
         </Tabs>
 

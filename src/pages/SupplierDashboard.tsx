@@ -61,12 +61,9 @@ const SupplierDashboard = () => {
 
   const loadData = async () => {
     try {
+      // Auth is guaranteed by ProtectedRoute (requireProfile="supplier")
       const { data: { user } } = await supabase.auth.getUser();
-      
-      if (!user) {
-        navigate('/auth', { replace: true });
-        return;
-      }
+      if (!user) return;
 
       // Fetch supplier profile
       const { data: supplierData } = await supabase
@@ -76,20 +73,6 @@ const SupplierDashboard = () => {
         .maybeSingle();
 
       if (!supplierData) {
-        // No supplier profile - check if they have a provider profile instead
-        const { data: providerData } = await supabase
-          .from('service_provider_profiles')
-          .select('id')
-          .eq('user_id', user.id)
-          .maybeSingle();
-
-        if (providerData) {
-          // Redirect to provider dashboard
-          navigate('/provider-dashboard', { replace: true });
-          return;
-        }
-
-        // No profile at all - redirect to register
         navigate('/register', { replace: true });
         return;
       }

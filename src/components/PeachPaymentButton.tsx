@@ -47,12 +47,6 @@ export const PeachPaymentButton = ({
         throw new Error('Please sign in to continue with payment');
       }
 
-      console.log('Initializing Peach payment...', {
-        testMode: isTestMode,
-        amount,
-        paymentType,
-      });
-
       const { data, error } = await supabase.functions.invoke(
         'initialize-peach-payment',
         {
@@ -73,8 +67,6 @@ export const PeachPaymentButton = ({
         }
       );
 
-      console.log('Payment initialization response:', data);
-
       if (error) {
         console.error('Payment initialization error:', error);
         throw error;
@@ -83,8 +75,6 @@ export const PeachPaymentButton = ({
       if (!data?.success || !data?.data?.checkoutId) {
         throw new Error(data?.error || 'Failed to initialize payment');
       }
-
-      console.log('Peach checkout created:', data.data.checkoutId);
 
       // Store checkout ID for later use
       sessionStorage.setItem('peach_checkout_id', data.data.checkoutId);

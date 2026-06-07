@@ -32,26 +32,18 @@ const PayPalButton = ({ type, promotionData, subscriptionData, onSuccess, onErro
       }
 
       if (type === 'promotion' && promotionData) {
-        // Create PayPal order for promotion
         const { data, error } = await supabase.functions.invoke('create-paypal-order', {
           body: promotionData,
         });
-
         if (error) throw error;
-
-        // Redirect to PayPal for approval
         if (data.approvalUrl) {
           window.location.href = data.approvalUrl;
         }
       } else if (type === 'subscription' && subscriptionData) {
-        // Create PayPal subscription
         const { data, error } = await supabase.functions.invoke('create-paypal-subscription', {
           body: subscriptionData,
         });
-
         if (error) throw error;
-
-        // Redirect to PayPal for approval
         if (data.approvalUrl) {
           window.location.href = data.approvalUrl;
         }
@@ -75,12 +67,20 @@ const PayPalButton = ({ type, promotionData, subscriptionData, onSuccess, onErro
       const urlParams = new URLSearchParams(window.location.search);
       const success = urlParams.get('success');
       const cancelled = urlParams.get('cancelled');
+
+      // Only process if there's an actual PayPal callback
+      if (!success && !cancelled) return;
+
+      // Verify session before calling any edge functions
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) {
+        window.history.replaceState({}, '', window.location.pathname);
+        return;
+      }
+
       const token = urlParams.get('token');
-      // PayPal returns subscription_id in the URL after approval
       const subscriptionId = urlParams.get('subscription_id') || urlParams.get('ba_token');
       const urlType = urlParams.get('type');
-
-      console.log('PayPal return detected', { success, cancelled, token, subscriptionId, urlType, currentType: type });
 
       if (cancelled) {
         toast({
@@ -88,26 +88,20 @@ const PayPalButton = ({ type, promotionData, subscriptionData, onSuccess, onErro
           description: 'You cancelled the payment',
           variant: 'destructive',
         });
-        // Clear URL parameters
         window.history.replaceState({}, '', window.location.pathname);
         return;
       }
 
       if (success && token && (type === 'promotion' || urlType === 'promotion')) {
-        // Capture the order
         try {
           const { data, error } = await supabase.functions.invoke('capture-paypal-order', {
             body: { orderId: token },
           });
-
           if (error) throw error;
-
           toast({
             title: 'Payment Successful',
             description: 'Your promotion has been activated',
           });
-          
-          // Clear URL parameters
           window.history.replaceState({}, '', window.location.pathname);
           onSuccess?.();
         } catch (error: any) {
@@ -121,26 +115,18 @@ const PayPalButton = ({ type, promotionData, subscriptionData, onSuccess, onErro
       }
 
       if (success && subscriptionId && (type === 'subscription' || urlType === 'subscription')) {
-        // Activate the subscription
         try {
-          console.log('Activating subscription', subscriptionId);
           const { data, error } = await supabase.functions.invoke('activate-paypal-subscription', {
             body: { subscriptionId },
           });
-
           if (error) {
             console.error('Activation error from function:', error);
             throw error;
           }
-
-          console.log('Subscription activated successfully', data);
-
           toast({
             title: 'Subscription Activated',
             description: 'Your subscription has been activated successfully',
           });
-          
-          // Clear URL parameters
           window.history.replaceState({}, '', window.location.pathname);
           onSuccess?.();
         } catch (error: any) {

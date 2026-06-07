@@ -157,7 +157,7 @@ const AppContent = () => {
             </ProtectedRoute>
           } 
         />
-        <Route path="/admin" element={<ProtectedRoute><AdminDashboard /></ProtectedRoute>} />
+        <Route path="/admin" element={<ProtectedRoute requireRole="admin"><AdminDashboard /></ProtectedRoute>} />
         <Route path="/book" element={<BookHomeServices />} />
         <Route path="/book/cleaner" element={<BookCleaner />} />
         <Route path="/book/gardener" element={<BookGardener />} />
