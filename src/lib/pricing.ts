@@ -3,20 +3,32 @@ import { supabase } from "@/integrations/supabase/client";
 export type PricingMap = Record<string, Record<string, number>>;
 
 let cache: PricingMap | null = null;
+let cacheTimestamp = 0;
+const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes
 
 export async function loadPricing(): Promise<PricingMap> {
-  if (cache) return cache;
+  const now = Date.now();
+  if (cache && now - cacheTimestamp < CACHE_TTL_MS) return cache;
+
   const { data } = await supabase
     .from("pricing_rules")
     .select("service_type,key,amount,is_active")
     .eq("is_active", true);
+
   const map: PricingMap = {};
   (data ?? []).forEach((r: any) => {
     map[r.service_type] ??= {};
     map[r.service_type][r.key] = Number(r.amount);
   });
   cache = map;
+  cacheTimestamp = now;
   return map;
+}
+
+/** Call this after admin updates pricing rules to force a fresh fetch */
+export function invalidatePricingCache() {
+  cache = null;
+  cacheTimestamp = 0;
 }
 
 export function priceCleaning(p: PricingMap, opts: {
