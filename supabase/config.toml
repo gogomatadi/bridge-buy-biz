@@ -1,0 +1,32 @@
+project_id = "hscvbfihfglhnxdvfqla"
+
+[auth]
+enable_signup = true
+enable_anonymous_sign_ins = false
+
+[auth.mfa]
+max_enrolled_factors = 10
+
+[auth.mfa.totp]
+enroll_enabled = true
+verify_enabled = true
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public", "graphql_public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+
+[studio]
+enabled = true
+port = 54323
+
+[functions.generate-suppliers]
+verify_jwt = false
+
+[functions.generate-providers]
+verify_jwt = false
