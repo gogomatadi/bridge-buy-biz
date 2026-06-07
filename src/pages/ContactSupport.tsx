@@ -53,6 +53,7 @@ const ContactSupport = () => {
           <a href="mailto:support@supplylink.co.za" className="flex items-center gap-2 p-3 rounded-lg border bg-card hover:bg-muted transition">
             <Mail className="h-4 w-4 text-primary" /> support@supplylink.co.za
           </a>
+          {/* TODO: Replace 27000000000 with real WhatsApp business number before go-live */}
           <a href="https://wa.me/27000000000" target="_blank" rel="noreferrer" className="flex items-center gap-2 p-3 rounded-lg border bg-card hover:bg-muted transition">
             <MessageCircle className="h-4 w-4 text-primary" /> WhatsApp us
           </a>

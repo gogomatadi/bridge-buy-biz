@@ -47,12 +47,6 @@ export const PaystackButton = ({
         throw new Error('Please sign in to continue with payment');
       }
 
-      console.log('Initializing Paystack payment...', {
-        testMode: isTestMode,
-        amount,
-        paymentType,
-      });
-
       const { data, error } = await supabase.functions.invoke(
         'initialize-paystack-payment',
         {
@@ -73,8 +67,6 @@ export const PaystackButton = ({
         }
       );
 
-      console.log('Payment initialization response:', data);
-
       if (error) {
         console.error('Payment initialization error:', error);
         throw error;
@@ -83,8 +75,6 @@ export const PaystackButton = ({
       if (!data?.success || !data?.data?.authorization_url) {
         throw new Error(data?.error || 'Failed to initialize payment');
       }
-
-      console.log('Redirecting to Paystack checkout:', data.data.authorization_url);
 
       // Redirect to Paystack checkout
       window.location.href = data.data.authorization_url;
